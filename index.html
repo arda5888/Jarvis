@@ -5123,37 +5123,31 @@ body.sk5on #brain,body.sk5on #hudx,body.sk5on #hudl,body.sk5on #hudb,body.sk5on 
   function eye(cx, cy, R, t) {
     const S = st(), live = S === 'listen' || S === 'speak', lv = ampv();
     const sim = live ? (.35 + .65 * Math.abs(Math.sin(t * .011))) * (lv > .05 ? lv : .55) : 0, sp = S === 'think' ? 3.4 : S === 'speak' ? 1.9 : 1;
-    const fl = Math.max(0, 1 - (t - flashT) / 700), pu = .78 + .22 * Math.sin(t * .003) + sim * .3 + fl * .5;
+    const fl = Math.max(0, 1 - (t - flashT) / 700), pu = .8 + .2 * Math.sin(t * .003) + sim * .3 + fl * .5, k = t * .00025 * sp;
     cr = { x: cx, y: cy, r: R * .62 };
-    let gr = g.createRadialGradient(cx, cy, R * .1, cx, cy, R * 1.4); gr.addColorStop(0, A(.42 * pu)); gr.addColorStop(.5, A(.12)); gr.addColorStop(1, A(0)); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, R * 1.4, 0, TAU); g.fill();
+    const B = a => 'rgba(30,120,255,' + Math.min(1, a) + ')', L = a => 'rgba(110,225,255,' + Math.min(1, a) + ')';
+    let gr = g.createRadialGradient(cx, cy, R * .1, cx, cy, R * 1.35); gr.addColorStop(0, B(.55 * pu)); gr.addColorStop(.55, B(.22)); gr.addColorStop(1, B(0)); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, R * 1.35, 0, TAU); g.fill();
     g.save(); g.translate(cx, cy);
-    // 1 dış halkalar
-    arc(0, 0, R, 0, TAU, 1.3, A(.6)); arc(0, 0, R * .965, 0, TAU, 1, A(.25));
-    ticks(0, 0, R * .965, R * .995, 180, t * .00004 * sp, A(.5), 1, 5, R * 1.03);
-    g.setLineDash([1.5, 6]); arc(0, 0, R * .93, -t * .00008 * sp, TAU - t * .00008 * sp, 1.2, A(.7)); g.setLineDash([]);
-    // 2 parçalı kalın bant
-    arc(0, 0, R * .84, 0, TAU, R * .085, A(.12)); arc(0, 0, R * .895, 0, TAU, 1, A(.35)); arc(0, 0, R * .785, 0, TAU, 1, A(.35));
-    for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + t * .00022 * sp; glow(C, 12); arc(0, 0, R * .84, a, a + .72, R * .075, A(.8)); noglow(); arc(0, 0, R * .84, a + .78, a + .86, R * .075, A(.55)); }
-    const ra = 3.4 + Math.sin(t * .0004) * .18; glow('#ff2b2b', 14); arc(0, 0, R * .84, ra, ra + .85, R * .028, '#ff3b30'); arc(0, 0, R * .9, ra + .1, ra + .75, 1.5, '#ff6a5e'); noglow();
-    // 3 ince halka + çentikler
-    arc(0, 0, R * .73, 0, TAU, 1.2, A(.55));
-    for (let i = 0; i < 3; i++) { const a = i * 2.094 - t * .0003 * sp; g.save(); g.rotate(a); g.fillStyle = C; g.fillRect(R * .73 - 3, -5, 6, 10); g.restore(); }
-    // 4 PARLAK ANA HALKA
-    glow(C, 26 * pu); arc(0, 0, R * .655, 0, TAU, R * .075, A(.95)); noglow();
-    arc(0, 0, R * .6, 0, TAU, 2, '#d9fbffcc'); arc(0, 0, R * .7, 0, TAU, 1.2, '#d9fbff99');
-    g.setLineDash([R * .09, R * .05]); arc(0, 0, R * .655, t * .0004 * sp, t * .0004 * sp + TAU, R * .02, '#001a24'); g.setLineDash([]);
-    // 5 tık halkası (ses ile uzar)
-    g.beginPath(); for (let i = 0; i < 120; i++) { const a = i * TAU / 120 - t * .0002 * sp, e = live ? Math.abs(Math.sin(t * .012 + i * 1.7)) * sim * R * .11 : 0, rr = i % 5 ? R * .535 : R * .56; g.moveTo(Math.cos(a) * R * .52, Math.sin(a) * R * .52); g.lineTo(Math.cos(a) * (rr + e), Math.sin(a) * (rr + e)); } g.strokeStyle = A(.75); g.lineWidth = 1.3; g.stroke();
-    g.setLineDash([R * .06, R * .03]); arc(0, 0, R * .45, t * .0006 * sp, t * .0006 * sp + TAU, R * .03, A(.55)); g.setLineDash([]);
-    if (S === 'listen') for (let i = 0; i < 3; i++) { const k = (t * .0007 + i / 3) % 1; arc(0, 0, R * (.35 + k * .6), 0, TAU, 2, A(.55 * (1 - k))); }
-    if (S === 'think') for (let i = 0; i < 3; i++) { const a = t * .006 + i * 2.094; for (let j = 0; j < 8; j++) { g.fillStyle = A(.9 - j * .11); g.beginPath(); g.arc(Math.cos(a - j * .09) * R * .9, Math.sin(a - j * .09) * R * .9, 3.2 - j * .3, 0, TAU); g.fill(); } }
-    // 6 çekirdek
-    gr = g.createRadialGradient(0, 0, R * .05, 0, 0, R * .38); gr.addColorStop(0, '#07334a'); gr.addColorStop(1, '#010a12'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R * .38, 0, TAU); g.fill();
-    glow(C, 16); arc(0, 0, R * .38, 0, TAU, 3, A(1)); noglow();
-    gr = g.createRadialGradient(0, 0, R * .02, 0, 0, R * .31); gr.addColorStop(0, '#f2feff'); gr.addColorStop(.3, A(Math.min(1, pu))); gr.addColorStop(.75, A(.5)); gr.addColorStop(1, A(.1)); g.fillStyle = gr; glow(C, 28 * pu); g.beginPath(); g.arc(0, 0, R * .31, 0, TAU); g.fill(); noglow();
-    g.beginPath(); g.arc(0, 0, R * .2, 0, TAU); g.fillStyle = '#031621'; g.fill(); arc(0, 0, R * .2, 0, TAU, 2.5, A(.95));
-    gr = g.createRadialGradient(-R * .03, -R * .04, 1, 0, 0, R * (.13 + sim * .03)); gr.addColorStop(0, '#fff'); gr.addColorStop(.55, '#bff6ff'); gr.addColorStop(1, A(.7)); g.fillStyle = gr; glow(C, 24); g.beginPath(); g.arc(0, 0, R * (.13 + sim * .03), 0, TAU); g.fill(); noglow();
-    arc(0, 0, R * .165, -2.6, -.9, 3, '#ffffffcc');
+    // ince dış çember ve üzerinde dönen ışık noktaları
+    arc(0, 0, R * 1.04, 0, TAU, 1, L(.3));
+    for (let i = 0; i < 3; i++) { const a = k * .6 + i * 2.2 + .4, x = Math.cos(a) * R * 1.04, y = Math.sin(a) * R * 1.04; arc(x, y, R * .035, 0, TAU, 1.2, L(.8)); glow('#6ee1ff', 12); g.fillStyle = '#d8f8ff'; g.beginPath(); g.arc(x, y, R * .014, 0, TAU); g.fill(); noglow(); }
+    // kare noktalı halka
+    for (let i = 0; i < 48; i++) { g.save(); g.rotate(i * TAU / 48 - k * .35); g.fillStyle = L(i % 4 ? .45 : .85); g.fillRect(R * .9, -R * .012, R * .028, R * .024); g.restore(); }
+    // koyu dilimli bant
+    for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + k * .2; arc(0, 0, R * .76, a, a + .68, R * .15, B(i % 2 ? .3 : .18)); }
+    // sık çentik halkası (ses ile uzar)
+    g.beginPath(); for (let i = 0; i < 150; i++) { const a = i * TAU / 150 - k, e = live ? Math.abs(Math.sin(t * .012 + i * 1.7)) * sim * R * .12 : 0; g.moveTo(Math.cos(a) * R * .65, Math.sin(a) * R * .65); g.lineTo(Math.cos(a) * (R * .71 + e), Math.sin(a) * (R * .71 + e)); } g.strokeStyle = L(.55); g.lineWidth = 1; g.stroke();
+    // iki kalın parlak yay
+    g.lineCap = 'round';
+    [[k * 1.6 + 1.9, 2.9], [k * 1.6 + 5.35, 1.7]].forEach(([a, n]) => { glow('#35c8ff', 24 * pu); arc(0, 0, R * .575, a, a + n, R * .085, L(.9)); noglow(); arc(0, 0, R * .575, a + .05, a + n - .05, R * .025, '#e8fcff'); });
+    g.lineCap = 'butt';
+    arc(0, 0, R * .645, 0, TAU, 1, L(.6)); arc(0, 0, R * .505, 0, TAU, 1, L(.45));
+    if (S === 'listen') for (let i = 0; i < 3; i++) { const q = (t * .0007 + i / 3) % 1; arc(0, 0, R * (.5 + q * .55), 0, TAU, 2, L(.55 * (1 - q))); }
+    if (S === 'think') for (let i = 0; i < 3; i++) { const a = t * .006 + i * 2.094; arc(0, 0, R * .44, a, a + .8, 3, L(.95)); }
+    // çekirdek ve isim
+    gr = g.createRadialGradient(0, 0, R * .05, 0, 0, R * .49); gr.addColorStop(0, '#1257c9'); gr.addColorStop(.75, '#0a3a96'); gr.addColorStop(1, '#06215c'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R * .49, 0, TAU); g.fill();
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 ' + Math.round(R * (.2 + sim * .012)) + 'px ' + FONT; glow('#6ee1ff', 18 * pu); g.fillStyle = '#eefcff'; g.fillText('J A R V I S', 0, 0, R * .8); noglow();
+    g.textBaseline = 'alphabetic'; g.textAlign = 'start';
     g.restore();
   }
   // ---------- ana çizim ----------
@@ -5353,6 +5347,23 @@ body.sk5on #brain,body.sk5on #hudx,body.sk5on #hudl,body.sk5on #hudb,body.sk5on 
   const FIX = ' ÖNEMLİ KURALLAR: Soruyu önce dikkatle anla, sonra doğrudan, doğru ve anlaşılır cevap ver. Bilgi ya da açıklama sorulursa gerektiği kadar (3-6 cümle) net ve eksiksiz yanıtla; sıradan komutlarda kısa tut. Bilmediğin ya da emin olmadığın şeyi uydurma, "bundan emin değilim" de. Konudan sapma; alakasız ya da saçma espri yapma, mizahı yalnızca günlük sohbet havasındayken ve çok kısa kullan. Düzgün, akıcı Türkçe yaz ve önceki mesajların bağlamını koru. url alanını yalnızca açıkça bir uygulama/site açma, arama ya da mesaj gönderme isteniyorsa doldur, aksi halde boş bırak.';
   Object.keys(PERSONAS).forEach(k => { PERSONAS[k] += FIX; });
   window.SK5 = { open, close, showAns };
+})();
+</script>
+<script>
+(() => {
+  // Dokunmadan konuşma: ilk dokunuştan sonra sürekli sohbet kendiliğinden açılır (tarayıcı bir dokunuş şart koşuyor).
+  let begun = false;
+  const anyKey = () => ['key', 'oai_key', 'claude_key'].some(k => store(k));
+  const free = () => !recOn && !recBusy && !document.hidden && (document.body.dataset.s || 'idle') === 'idle' && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '');
+  function begin() {
+    if (begun || !window.isSecureContext || !anyKey()) return;
+    begun = true;
+    setTimeout(() => { if (!hands) setHands(true); if (free()) startRec(); }, 900);
+  }
+  addEventListener('pointerup', begin, true); addEventListener('keyup', begin, true);
+  // Dinleme herhangi bir sebeple durursa yeniden başlat.
+  let quiet = 0;
+  setInterval(() => { quiet = hands && free() ? quiet + 1 : 0; if (quiet >= 3) { quiet = 0; startRec(); } }, 1000);
 })();
 </script>
 </body>
