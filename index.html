@@ -696,9 +696,9 @@ function speakBrowser(text, id, onstart) {
       const go = i => {
         if (id !== spk) { res(); return; } if (i >= parts.length) { res(); return; }
         const u = new SpeechSynthesisUtterance(parts[i]); u.lang = 'tr-TR'; if (vs) { u.voice = vs; u.lang = vs.lang; }
-        u.pitch = Math.min(2, .8 * (+store('pitch') || 1)); u.rate = Math.min(2, .95 * (+store('rate') || 1));
+        u.pitch = Math.min(2, .8 * (+store('pitch') || 1)); u.rate = Math.min(2, (store('fast3') !== '0' ? 1.12 : .95) * (+store('rate') || 1));
         u.onstart = () => { if (i === 0 && onstart) onstart(); }; u.onboundary = () => { amp = 1; };
-        u.onend = () => setTimeout(() => go(i + 1), ul ? 380 : 100); u.onerror = () => res(); speechSynthesis.speak(u);
+        u.onend = () => setTimeout(() => go(i + 1), ul ? 380 : 20); u.onerror = () => res(); speechSynthesis.speak(u);
       };
       go(0);
     } catch (e) { res(); }
@@ -1191,7 +1191,7 @@ async function say(o) {
   if (dd) dd.remove();
   if (buf) { state('speak'); pulse(); add('ai', reply, '', buf.duration * 1000 / ((+store('rate') || 1) * PC[persona].rate * (pr(persona) ? pr(persona).r : 1)) * .92); await playBuf(buf, persona); }
   else { add('ai', reply); state('speak'); await speakBrowser(reply, id, () => pulse()); }
-  if (id === spk) { state('idle'); if (hands) setTimeout(startRec, 400); }
+  if (id === spk) { state('idle'); if (hands) setTimeout(startRec, 150); }
 }
 async function ask(text) {
   lastText = text; lastAct = Date.now(); let L = null;
@@ -1235,8 +1235,8 @@ async function startRec() {
   let fin = false, fatal = false, started = false; const rec = new SR(); curRec = rec; rec.lang = 'tr-TR'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
   const dog = setTimeout(() => { if (!started) { fatal = true; try { rec.abort(); } catch (e) {} curRec = null; recGemini(); } }, 4500);
   rec.onstart = () => { started = true; clearTimeout(dog); recOn = true; $('mic').classList.add('live'); state('listen'); SFX.on(); pulse(); buzz(15); setCap('Dinliyorum…'); };
-  rec.onresult = e => { let tx = '', f = false; for (let i = e.resultIndex; i < e.results.length; i++) { tx += e.results[i][0].transcript; if (e.results[i].isFinal) f = true; } setCap(tx); if (f && !fin) { fin = true; setCap(''); heard(tx); } };
-  rec.onend = () => { clearTimeout(dog); recOn = false; curRec = null; $('mic').classList.remove('live'); if (document.body.dataset.s === 'listen') state('idle'); setCap(''); if (!fin && !fatal && hands) setTimeout(startRec, 600); };
+  let hush = 0; rec.onresult = e => { clearTimeout(hush); hush = setTimeout(() => { try { rec.stop(); } catch (er) {} }, 800); let tx = '', f = false; for (let i = e.resultIndex; i < e.results.length; i++) { tx += e.results[i][0].transcript; if (e.results[i].isFinal) f = true; } setCap(tx); if (f && !fin) { fin = true; setCap(''); heard(tx); } };
+  rec.onend = () => { clearTimeout(dog); recOn = false; curRec = null; $('mic').classList.remove('live'); if (document.body.dataset.s === 'listen') state('idle'); setCap(''); clearTimeout(hush); if (!fin && !fatal && hands) setTimeout(startRec, 250); };
   rec.onerror = e => {
     clearTimeout(dog); if (e.error === 'no-speech' || e.error === 'aborted') return; fatal = true; recOn = false; $('mic').classList.remove('live');
     if (['network', 'service-not-allowed', 'language-not-supported'].includes(e.error) && gkey()) { add('ai', 'Tarayıcı ses tanıma çalışmadı, Gemini ile dinliyorum.'); recGemini(); return; }
@@ -4873,7 +4873,7 @@ body.tech #brain{border-color:#3fd0ff77;box-shadow:0 0 18px -6px #3fd0ff}
   const p0 = callModel;
   // Hızlı Üçlü Beyin: üçü aynı anda başlar, ilk gelen geçerli cevap hemen kullanılır.
   const fastOn = () => store('bmode') === 'trio' && store('fast3') !== '0';
-  window.FAST3 = fastOn;
+  window.FAST3 = () => store('fast3') !== '0';
   let turn = 0;
   const limit = (p, ms) => new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('zaman aşımı')), ms); p.then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); }); });
   async function race(extra) {
@@ -4885,13 +4885,13 @@ body.tech #brain{border-color:#3fd0ff77;box-shadow:0 0 18px -6px #3fd0ff}
     D.begin('trio'); TG.c = 1;
     if (B.gKey()) add3('g', 'Gemini', () => B.gem(B.gKey(), x));
     if (B.oKey()) add3('o', 'ChatGPT', () => B.gpt(x));
-    if (cK()) add3('c', 'Claude', () => callClaude(x));
+    if (cK() && store('bmode') === 'trio') add3('c', 'Claude', () => callClaude(x));
     if (!jobs.length) { D.end(); throw new Error('Hiç API anahtarı yok. Ayarlardan en az birini gir.'); }
     Promise.allSettled(jobs).then(() => { if (id === turn) { D.end(); TG.c = .2; } });
     try { return await Promise.any(jobs); } catch (e) { throw new Error(e.errors.map(z => z.message).join(' / ')); }
   }
   const box = document.createElement('div'); box.className = 'key';
-  box.innerHTML = '<label><input id="fast3c" type="checkbox"> Hızlı Üçlü Beyin (ilk gelen cevap + hızlı tarayıcı sesi)</label>';
+  box.innerHTML = '<label><input id="fast3c" type="checkbox"> Hızlı mod (kısa cevap + hafif model + tarayıcı sesi)</label>';
   $('brainset').appendChild(box); $('fast3c').checked = store('fast3') !== '0'; $('fast3c').onchange = () => store('fast3', $('fast3c').checked ? '1' : '0');
   // İlk açılışta Üçlü Beyin seçili gelsin
   if (!store('fast3init')) { store('fast3init', '1'); const s3 = $('bmode'); s3.value = 'trio'; s3.onchange({ target: s3 }); }
@@ -5364,6 +5364,38 @@ body.sk5on #brain,body.sk5on #hudx,body.sk5on #hudl,body.sk5on #hudb,body.sk5on 
   // Dinleme herhangi bir sebeple durursa yeniden başlat.
   let quiet = 0;
   setInterval(() => { quiet = hands && free() ? quiet + 1 : 0; if (quiet >= 3) { quiet = 0; startRec(); } }, 1000);
+})();
+</script>
+<script>
+(() => {
+  // Hızlı mod: hafif Gemini modeli, düşünme süresi en azda, kısa cevap. Hata olursa eski yola döner.
+  const B = window.BRAINS; if (!B) return;
+  const fast = () => store('fast3') !== '0' && !window.CODEQ;
+  const SHORT = '\nSESLİ SOHBET: En fazla 2 kısa cümleyle cevap ver (kullanıcı ayrıntı isterse uzatabilirsin).';
+  const full = B.gem; let think = true;
+  async function lite(key, extra) {
+    const sys = PERSONAS[persona] + await ctx() + extra + SHORT, ab = new AbortController(), tm = setTimeout(() => ab.abort(), 7000);
+    try {
+      const send = () => fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', { method: 'POST', signal: ab.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: history, generationConfig: Object.assign({ responseMimeType: 'application/json', temperature: .5 }, think ? { thinkingConfig: { thinkingLevel: 'minimal' } } : {}) }) });
+      let r = await send(), d = await r.json();
+      if (r.status === 400 && think && /think/i.test(JSON.stringify(d.error || ''))) { think = false; r = await send(); d = await r.json(); }
+      if (!r.ok) throw new Error((d.error && d.error.message) || r.status);
+      const raw = d.candidates[0].content.parts.filter(p => !p.thought).map(p => p.text || '').join('');
+      let out; try { out = JSON.parse(raw); } catch (e) { out = { reply: raw, url: '' }; }
+      if (!out || !String(out.reply || out.url || '').trim()) throw new Error('boş cevap');
+      return { out, raw };
+    } finally { clearTimeout(tm); }
+  }
+  B.gem = (key, extra) => fast() ? lite(key, extra).catch(() => full(key, extra)) : full(key, extra);
+  const prev = callModel;
+  callModel = (key, extra) => {
+    const m = store('bmode') || 'gemini';
+    if (!fast()) return prev(key, extra);
+    const x = window.TECHX ? window.TECHX(extra) : extra;
+    if (m === 'gemini' && B.gKey()) return B.gem(B.gKey(), x);
+    return prev(key, extra + SHORT);
+  };
 })();
 </script>
 </body>
