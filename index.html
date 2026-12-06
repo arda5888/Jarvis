@@ -5122,31 +5122,45 @@ body.sk5on #brain,body.sk5on #hudx,body.sk5on #hudl,body.sk5on #hudb,body.sk5on 
   // ---------- ARC REAKTÖR GÖZÜ ----------
   function eye(cx, cy, R, t) {
     const S = st(), live = S === 'listen' || S === 'speak', lv = ampv();
-    const sim = live ? (.35 + .65 * Math.abs(Math.sin(t * .011))) * (lv > .05 ? lv : .55) : 0, sp = S === 'think' ? 3.4 : S === 'speak' ? 1.9 : 1;
-    const fl = Math.max(0, 1 - (t - flashT) / 700), pu = .8 + .2 * Math.sin(t * .003) + sim * .3 + fl * .5, k = t * .00025 * sp;
+    const sim = live ? (.35 + .65 * Math.abs(Math.sin(t * .011))) * (lv > .05 ? lv : .55) : 0, sp = S === 'think' ? 3.2 : S === 'speak' ? 1.8 : 1;
+    const fl = Math.max(0, 1 - (t - flashT) / 700), pu = .82 + .18 * Math.sin(t * .003) + sim * .35 + fl * .5, k = t * .00022 * sp;
     cr = { x: cx, y: cy, r: R * .62 };
-    const B = a => 'rgba(30,120,255,' + Math.min(1, a) + ')', L = a => 'rgba(110,225,255,' + Math.min(1, a) + ')';
-    let gr = g.createRadialGradient(cx, cy, R * .1, cx, cy, R * 1.35); gr.addColorStop(0, B(.55 * pu)); gr.addColorStop(.55, B(.22)); gr.addColorStop(1, B(0)); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, R * 1.35, 0, TAU); g.fill();
+    const B = a => 'rgba(28,110,255,' + Math.min(1, a) + ')', L = a => 'rgba(120,228,255,' + Math.min(1, a) + ')', W = a => 'rgba(235,252,255,' + Math.min(1, a) + ')';
+    // zemin ışıması
+    let gr = g.createRadialGradient(cx, cy, R * .05, cx, cy, R * 1.5); gr.addColorStop(0, B(.6 * pu)); gr.addColorStop(.45, B(.2)); gr.addColorStop(1, B(0)); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, R * 1.5, 0, TAU); g.fill();
     g.save(); g.translate(cx, cy);
-    // ince dış çember ve üzerinde dönen ışık noktaları
-    arc(0, 0, R * 1.04, 0, TAU, 1, L(.3));
-    for (let i = 0; i < 3; i++) { const a = k * .6 + i * 2.2 + .4, x = Math.cos(a) * R * 1.04, y = Math.sin(a) * R * 1.04; arc(x, y, R * .035, 0, TAU, 1.2, L(.8)); glow('#6ee1ff', 12); g.fillStyle = '#d8f8ff'; g.beginPath(); g.arc(x, y, R * .014, 0, TAU); g.fill(); noglow(); }
-    // kare noktalı halka
-    for (let i = 0; i < 48; i++) { g.save(); g.rotate(i * TAU / 48 - k * .35); g.fillStyle = L(i % 4 ? .45 : .85); g.fillRect(R * .9, -R * .012, R * .028, R * .024); g.restore(); }
-    // koyu dilimli bant
-    for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + k * .2; arc(0, 0, R * .76, a, a + .68, R * .15, B(i % 2 ? .3 : .18)); }
-    // sık çentik halkası (ses ile uzar)
-    g.beginPath(); for (let i = 0; i < 150; i++) { const a = i * TAU / 150 - k, e = live ? Math.abs(Math.sin(t * .012 + i * 1.7)) * sim * R * .12 : 0; g.moveTo(Math.cos(a) * R * .65, Math.sin(a) * R * .65); g.lineTo(Math.cos(a) * (R * .71 + e), Math.sin(a) * (R * .71 + e)); } g.strokeStyle = L(.55); g.lineWidth = 1; g.stroke();
-    // iki kalın parlak yay
+    // 1 dış çerçeve: ince çember, 4 ana çentik, dönen noktalar
+    arc(0, 0, R * 1.06, 0, TAU, 1, L(.28)); arc(0, 0, R * 1.0, 0, TAU, 1, L(.18));
+    for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * TAU / 4 + TAU / 8); g.fillStyle = L(.9); g.fillRect(R * .995, -R * .012, R * .085, R * .024); g.restore(); }
+    for (let i = 0; i < 3; i++) { const an = k * .7 + i * 2.1, x = Math.cos(an) * R * 1.06, y = Math.sin(an) * R * 1.06; glow('#78e4ff', 14); arc(x, y, R * .028, 0, TAU, 1.4, L(.95)); noglow(); g.fillStyle = W(1); g.beginPath(); g.arc(x, y, R * .011, 0, TAU); g.fill(); }
+    // 2 çentik halkası
+    g.beginPath(); for (let i = 0; i < 120; i++) { const an = i * TAU / 120 + k * .3, big = i % 5 === 0; g.moveTo(Math.cos(an) * R * .93, Math.sin(an) * R * .93); g.lineTo(Math.cos(an) * R * (big ? 1.0 : .97), Math.sin(an) * R * (big ? 1.0 : .97)); } g.strokeStyle = L(.5); g.lineWidth = 1; g.stroke();
+    // 3 kesik halka (ters yöne döner) + kare noktalar
+    g.setLineDash([R * .05, R * .035]); arc(0, 0, R * .88, -k * 1.2, TAU - k * 1.2, 1.4, L(.55)); g.setLineDash([]);
+    for (let i = 0; i < 36; i++) { g.save(); g.rotate(i * TAU / 36 - k * .5); g.fillStyle = L(i % 3 ? .3 : .75); g.fillRect(R * .81, -R * .01, R * .03, R * .02); g.restore(); }
+    // 4 radar süpürmesi
+    try { const cg = g.createConicGradient(k * 3.2, 0, 0); cg.addColorStop(0, L(0)); cg.addColorStop(.86, L(0)); cg.addColorStop(1, L(.34)); g.fillStyle = cg; g.beginPath(); g.arc(0, 0, R * .76, 0, TAU); g.arc(0, 0, R * .5, 0, TAU, true); g.fill('evenodd'); } catch (e) {}
+    // 5 geniş koyu bant + parlak yaylar
+    arc(0, 0, R * .66, 0, TAU, R * .16, B(.2)); arc(0, 0, R * .745, 0, TAU, 1, L(.4)); arc(0, 0, R * .575, 0, TAU, 1, L(.4));
     g.lineCap = 'round';
-    [[k * 1.6 + 1.9, 2.9], [k * 1.6 + 5.35, 1.7]].forEach(([a, n]) => { glow('#35c8ff', 24 * pu); arc(0, 0, R * .575, a, a + n, R * .085, L(.9)); noglow(); arc(0, 0, R * .575, a + .05, a + n - .05, R * .025, '#e8fcff'); });
+    for (let i = 0; i < 3; i++) { const an = k * 1.4 + i * TAU / 3; glow('#35c8ff', 18 * pu); arc(0, 0, R * .66, an, an + .78, R * .05, L(.95)); noglow(); arc(0, 0, R * .66, an + .06, an + .72, R * .014, W(.95)); }
     g.lineCap = 'butt';
-    arc(0, 0, R * .645, 0, TAU, 1, L(.6)); arc(0, 0, R * .505, 0, TAU, 1, L(.45));
-    if (S === 'listen') for (let i = 0; i < 3; i++) { const q = (t * .0007 + i / 3) % 1; arc(0, 0, R * (.5 + q * .55), 0, TAU, 2, L(.55 * (1 - q))); }
-    if (S === 'think') for (let i = 0; i < 3; i++) { const a = t * .006 + i * 2.094; arc(0, 0, R * .44, a, a + .8, 3, L(.95)); }
-    // çekirdek ve isim
-    gr = g.createRadialGradient(0, 0, R * .05, 0, 0, R * .49); gr.addColorStop(0, '#1257c9'); gr.addColorStop(.75, '#0a3a96'); gr.addColorStop(1, '#06215c'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R * .49, 0, TAU); g.fill();
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 ' + Math.round(R * (.2 + sim * .012)) + 'px ' + FONT; glow('#6ee1ff', 18 * pu); g.fillStyle = '#eefcff'; g.fillText('J A R V I S', 0, 0, R * .8); noglow();
+    // 6 ana parlak halka: iki yay (C biçimi) + kırmızı işaret
+    g.lineCap = 'round';
+    [[-k * 1.1 + .35, 2.55], [-k * 1.1 + 3.5, 2.55]].forEach(([an, n]) => { glow('#35c8ff', 28 * pu); arc(0, 0, R * .53, an, an + n, R * .07, L(.95)); noglow(); arc(0, 0, R * .53, an + .08, an + n - .08, R * .02, W(.9)); });
+    g.lineCap = 'butt';
+    const ra = -k * 1.1 + 3.05; glow('#ff3b30', 12); arc(0, 0, R * .53, ra, ra + .28, R * .05, 'rgba(255,70,60,.95)'); noglow();
+    // 7 ses çubukları
+    g.beginPath(); for (let i = 0; i < 96; i++) { const an = i * TAU / 96 - k, e = live ? Math.abs(Math.sin(t * .012 + i * 1.7)) * sim * R * .13 : R * .008; g.moveTo(Math.cos(an) * R * .455, Math.sin(an) * R * .455); g.lineTo(Math.cos(an) * (R * .47 + e), Math.sin(an) * (R * .47 + e)); } g.strokeStyle = L(.75); g.lineWidth = 1.6; g.stroke();
+    if (S === 'listen') for (let i = 0; i < 3; i++) { const q = (t * .0007 + i / 3) % 1; arc(0, 0, R * (.45 + q * .6), 0, TAU, 2, L(.5 * (1 - q))); }
+    if (S === 'think') for (let i = 0; i < 4; i++) { const an = t * .007 + i * TAU / 4; arc(0, 0, R * .4, an, an + .5, 3, W(.95)); }
+    // 8 çekirdek küre
+    gr = g.createRadialGradient(-R * .1, -R * .12, R * .02, 0, 0, R * .43); gr.addColorStop(0, '#3b8cff'); gr.addColorStop(.45, '#1352c9'); gr.addColorStop(1, '#071e5c'); g.fillStyle = gr; glow('#2f8bff', 24 * pu); g.beginPath(); g.arc(0, 0, R * .43, 0, TAU); g.fill(); noglow();
+    arc(0, 0, R * .43, 0, TAU, 1.5, L(.7));
+    g.save(); g.beginPath(); g.arc(0, 0, R * .42, 0, TAU); g.clip(); gr = g.createLinearGradient(0, -R * .42, 0, R * .05); gr.addColorStop(0, 'rgba(255,255,255,.28)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(0, -R * .2, R * .34, R * .21, 0, 0, TAU); g.fill(); g.restore();
+    // 9 isim + durum
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + Math.round(R * (.145 + sim * .01)) + 'px ' + FONT; glow('#78e4ff', 20 * pu); g.fillStyle = W(1); g.fillText('J A R V I S', 0, -R * .015, R * .74); noglow();
+    g.font = '500 ' + Math.round(R * .05) + 'px ' + MONO; g.fillStyle = L(.85); g.fillText({ idle: 'ÇEVRİMİÇİ', listen: 'DİNLİYORUM', think: 'DÜŞÜNÜYOR', speak: 'KONUŞUYOR' }[S] || 'HAZIR', 0, R * .15);
     g.textBaseline = 'alphabetic'; g.textAlign = 'start';
     g.restore();
   }
@@ -5396,6 +5410,96 @@ body.sk5on #brain,body.sk5on #hudx,body.sk5on #hudl,body.sk5on #hudb,body.sk5on 
     if (m === 'gemini' && B.gKey()) return B.gem(B.gKey(), x);
     return prev(key, extra + SHORT);
   };
+})();
+</script>
+<script>
+(() => {
+  /* ===== 1) İnternetten araştırma + haber (Gemini Google Arama) ===== */
+  const RES = /haber|gündem|son dakika|araştır|internette|googl?e'?da ara|güncel|en son|bugün ne oldu|ne oldu|kim kazandı|maç sonuç|skor|fiyatı ne|ne kadar oldu/i;
+  async function research(q, key) {
+    const sys = 'Sen Türkçe konuşan sesli bir asistansın. Google Arama sonuçlarına dayanarak güncel ve doğru cevap ver. Haber isteniyorsa en önemli 3-4 gelişmeyi birer kısa cümleyle say. En fazla 5 cümle, madde işareti, bağlantı ve markdown yok. Emin olmadığını söyle.';
+    let last = 'araştırma başarısız';
+    for (const m of [MODEL, 'gemini-3.5-flash-lite']) {
+      const ab = new AbortController(), tm = setTimeout(() => ab.abort(), 20000);
+      try {
+        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', { method: 'POST', signal: ab.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: sys + ' Şu an: ' + new Date().toLocaleString('tr-TR') + '.' }] }, tools: [{ google_search: {} }], contents: [{ role: 'user', parts: [{ text: q }] }] }) });
+        const d = await r.json(); if (!r.ok) { last = (d.error && d.error.message) || r.status; continue; }
+        const c = d.candidates && d.candidates[0], t = c && c.content ? c.content.parts.filter(p => !p.thought).map(p => p.text || '').join('').trim() : '';
+        if (t) { const src = ((c.groundingMetadata && c.groundingMetadata.groundingChunks) || []).map(x => x.web && x.web.title).filter(Boolean).slice(0, 3); return { text: t.replace(/[*#`_]/g, ''), src }; }
+      } catch (e) { last = e.message; } finally { clearTimeout(tm); }
+    }
+    throw new Error(last);
+  }
+  const needRes = t => RES.test(t) && !/hatırlat|alarm|haber\s*(kapat|gizle)/i.test(t);
+  const Lr = local;
+  local = async function (t) {
+    const key = (typeof gkey === 'function' && gkey()) || store('key');
+    if (needRes(t) && key && key !== 'x-openai') return { __task: t, __key: key };
+    return Lr(t);
+  };
+  const sayX = say;
+  say = async function (o) {
+    if (o && o.__task) {
+      state('think'); const dd = dots();
+      try { const r = await research(o.__task, o.__key); bump(); return sayX({ reply: r.text, dd, bn: ['İNTERNETTEN', (r.src.join(' · ') || 'GOOGLE ARAMA').toUpperCase().slice(0, 40)] }); }
+      catch (e) { dd.remove(); state('idle'); add('ai', 'Araştırma yapamadım: ' + e.message); return; }
+    }
+    return sayX.apply(this, arguments);
+  };
+
+  /* ===== 2) Uygulamalar ve Spotify direkt açılsın ===== */
+  const launchX = launch;
+  autoOpen = function (u) {
+    try { launchX(u); } catch (e) {}
+    setTimeout(() => { if (!document.hidden && document.hasFocus()) showBar(u); }, 1600);
+  };
+  // Tarayıcı bazen otomatik açmayı engeller: o zaman ekranın herhangi bir yerine dokunmak yeter.
+  addEventListener('pointerup', e => { if (pend && !e.target.closest('#openbar')) { const u = pend; hideBar(); launchX(u); } }, true);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hideBar(); });
+  const Ls = local; local = async function (t) {
+    const q = String(t).trim(), m = q.match(/^(?:jarvis\s+)?spotify\w*['’]?\w{0,3}\s+(?:(?:da|de)\s+)?(.+?)\s+(?:çal|çalsana|çalar mısın|dinlet|dinle)$/i) || q.match(/^(?:jarvis\s+)?(.+?)\s+spotify\w*['’]?\w{0,3}\s+(?:çal|çalsana|dinlet|dinle|aç)$/i);
+    if (m && m[1].trim().length > 1) return { reply: m[1].trim() + ' Spotify\'da açılıyor.', url: 'https://open.spotify.com/search/' + encodeURIComponent(m[1].trim()), trusted: true };
+    return Ls(t);
+  };
+})();
+</script>
+<script>
+(() => {
+  /* ===== 3) Parmak iziyle kilit (WebAuthn) ===== */
+  const KEY = 'fp_cred', ON = 'fp_on';
+  const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))), un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const can = () => window.PublicKeyCredential && window.isSecureContext && navigator.credentials;
+  const ov = document.createElement('div'); ov.id = 'fplock';
+  ov.innerHTML = '<style>#fplock{position:fixed;inset:0;z-index:99999;background:radial-gradient(circle at 50% 40%,#0a2a66,#020a14 70%);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#cfefff;font-family:system-ui,sans-serif;text-align:center;padding:24px}#fplock.on{display:flex}#fplock b{font-size:22px;letter-spacing:.4em}#fplock button{border:1px solid #78e4ff88;background:#0b2a55;color:#e8fbff;font-size:17px;padding:14px 26px;border-radius:999px}#fplock .fi{width:92px;height:92px;border-radius:50%;border:2px solid #78e4ff;display:grid;place-items:center;font-size:44px;box-shadow:0 0 30px #2f8bff88}#fplock small{color:#8fb7cc;max-width:280px}</style><div class="fi">☝</div><b>JARVIS</b><div id="fpmsg">Kilitli</div><button id="fpgo">Parmak iziyle aç</button><small id="fpsm"></small>';
+  document.documentElement.appendChild(ov);
+  const msg = (t, s) => { ov.querySelector('#fpmsg').textContent = t; ov.querySelector('#fpsm').textContent = s || ''; };
+  const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+  async function unlock() {
+    msg('Parmak izini oku…');
+    try {
+      const id = store(KEY); if (!id) throw new Error('kayıt yok');
+      const r = await navigator.credentials.get({ publicKey: { challenge: rnd(32), allowCredentials: [{ type: 'public-key', id: un64(id), transports: ['internal'] }], userVerification: 'required', timeout: 60000 } });
+      if (r) { ov.classList.remove('on'); return true; }
+    } catch (e) { msg('Açılamadı', e.name === 'NotAllowedError' ? 'Parmak izi okunmadı ya da iptal edildi. Tekrar dene.' : String(e.message || e)); }
+    return false;
+  }
+  async function enroll() {
+    const c = await navigator.credentials.create({ publicKey: { challenge: rnd(32), rp: { name: 'Jarvis' }, user: { id: rnd(16), name: 'jarvis', displayName: 'Jarvis' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, timeout: 60000 } });
+    store(KEY, b64(c.rawId)); store(ON, '1');
+  }
+  ov.querySelector('#fpgo').onclick = unlock;
+  // Ayarlar kutusu
+  const box = document.createElement('div'); box.className = 'key';
+  box.innerHTML = '<label><input id="fpc" type="checkbox"> Parmak iziyle kilitle</label>';
+  const host = document.getElementById('brainset'); if (host) host.appendChild(box);
+  const cb = box.querySelector('#fpc'); cb.checked = store(ON) === '1';
+  cb.onchange = async () => {
+    if (!can()) { cb.checked = false; alert('Bu tarayıcı ya da adres parmak izi kilidini desteklemiyor (https gerekli).'); return; }
+    if (cb.checked) { try { await enroll(); try { banner('PARMAK İZİ', 'KİLİT AÇIK'); } catch (e) {} } catch (e) { cb.checked = false; store(ON, '0'); alert('Parmak izi kaydedilemedi: ' + (e.message || e) + '\nTelefonda ekran kilidi ve parmak izi tanımlı olmalı.'); } }
+    else { store(ON, '0'); store(KEY, ''); }
+  };
+  if (store(ON) === '1' && store(KEY) && can()) { ov.classList.add('on'); setTimeout(unlock, 400); }
 })();
 </script>
 </body>
