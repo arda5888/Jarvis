@@ -1183,7 +1183,7 @@ async function say(o) {
   stopSpeech(); const id = spk; SFX.msg(persona); burst(false ? 50 : 24); if (false) glitch();
   if (o.mute) { if (o.dd) o.dd.remove(); add('ai', reply); state('idle'); return; }
   const key = gkey(); let buf = null, dd = o.dd;
-  if (engine === 'gemini' && key && !(window.FAST3 && window.FAST3())) {
+  if (engine === 'gemini' && key && store('jvoice') !== '0') {
     if (!dd) dd = dots(); state('think');
     try { buf = await ttsAny(reply, persona, key); } catch (e) { ttsNote('Gemini sesi hatası: ' + e.message + ' → tarayıcı sesi kullanılıyor'); }
     if (id !== spk) { dd.remove(); return; }
@@ -4847,7 +4847,7 @@ body.tech #brain{border-color:#3fd0ff77;box-shadow:0 0 18px -6px #3fd0ff}
 </script>
 
 <style>
-#hudw{position:fixed;inset:0;z-index:52;display:none;background:#020a14}#hudw.on{display:block}#hudw canvas{width:100%;height:100%;display:block;touch-action:manipulation}
+#mic,#hf{display:none!important}#hudw{position:fixed;inset:0;z-index:52;display:none;background:#020a14}#hudw.on{display:block}#hudw canvas{width:100%;height:100%;display:block;touch-action:manipulation}
 .hbtn{position:fixed;top:max(env(safe-area-inset-top),8px);z-index:62;width:34px;height:34px;border-radius:50%;border:1px solid #3fd0ff88;background:#05121fcc;color:#9fe6ff;font-size:16px;display:none}
 #hudx{left:10px}#hudl,#hudb{right:10px}
 #hudh{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:62;display:none;padding:7px 12px;border-radius:999px;border:1px solid #3fd0ff88;background:#05121fdd;color:#9fe6ff;font-size:12px}#hudh.on{background:#3fd0ff;color:#031014}
@@ -4891,7 +4891,7 @@ body.tech #brain{border-color:#3fd0ff77;box-shadow:0 0 18px -6px #3fd0ff}
     try { return await Promise.any(jobs); } catch (e) { throw new Error(e.errors.map(z => z.message).join(' / ')); }
   }
   const box = document.createElement('div'); box.className = 'key';
-  box.innerHTML = '<label><input id="fast3c" type="checkbox"> Hızlı mod (kısa cevap + hafif model + tarayıcı sesi)</label>';
+  box.innerHTML = '<label><input id="fast3c" type="checkbox"> Hızlı mod (kısa cevap + hafif model)</label>';
   $('brainset').appendChild(box); $('fast3c').checked = store('fast3') !== '0'; $('fast3c').onchange = () => store('fast3', $('fast3c').checked ? '1' : '0');
   // İlk açılışta Üçlü Beyin seçili gelsin
   if (!store('fast3init')) { store('fast3init', '1'); const s3 = $('bmode'); s3.value = 'trio'; s3.onchange({ target: s3 }); }
@@ -5365,19 +5365,19 @@ body.sk5on #brain,body.sk5on #hudx,body.sk5on #hudl,body.sk5on #hudb,body.sk5on 
 </script>
 <script>
 (() => {
-  // Dokunmadan konuşma: ilk dokunuştan sonra sürekli sohbet kendiliğinden açılır (tarayıcı bir dokunuş şart koşuyor).
-  let begun = false;
+  // Mikrofon yalnızca hologram ekranında: açılınca otomatik dinler, kapanınca durur. Normal sohbette dinleme yok.
+  const hud = document.getElementById('hudw'); if (!hud) return;
   const anyKey = () => ['key', 'oai_key', 'claude_key'].some(k => store(k));
-  const free = () => !recOn && !recBusy && !document.hidden && (document.body.dataset.s || 'idle') === 'idle' && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '');
-  function begin() {
-    if (begun || !window.isSecureContext || !anyKey()) return;
-    begun = true;
-    setTimeout(() => { if (!hands) setHands(true); if (free()) startRec(); }, 900);
-  }
-  addEventListener('pointerup', begin, true); addEventListener('keyup', begin, true);
-  // Dinleme herhangi bir sebeple durursa yeniden başlat.
+  const isOn = () => hud.classList.contains('on');
+  const free = () => !recOn && !recBusy && !document.hidden && (document.body.dataset.s || 'idle') === 'idle';
+  new MutationObserver(() => {
+    if (isOn()) { if (window.isSecureContext && anyKey()) setTimeout(() => { if (isOn()) { if (!hands) setHands(true); if (free()) startRec(); } }, 800); }
+    else { if (hands) setHands(false); try { if (curRec) curRec.stop(); } catch (e) {} try { stopSpeech(); } catch (e) {} }
+  }).observe(hud, { attributes: true, attributeFilter: ['class'] });
   let quiet = 0;
-  setInterval(() => { quiet = hands && free() ? quiet + 1 : 0; if (quiet >= 3) { quiet = 0; startRec(); } }, 1000);
+  setInterval(() => { quiet = isOn() && hands && free() ? quiet + 1 : 0; if (quiet >= 3) { quiet = 0; startRec(); } }, 1000);
+  // Hologram dışındayken eller serbest asla açık kalmasın.
+  setInterval(() => { if (!isOn() && hands) setHands(false); }, 2000);
 })();
 </script>
 <script>
@@ -5415,9 +5415,21 @@ body.sk5on #brain,body.sk5on #hudx,body.sk5on #hudl,body.sk5on #hudb,body.sk5on 
 <script>
 (() => {
   /* ===== 1) İnternetten araştırma + haber (Gemini Google Arama) ===== */
-  const RES = /haber|gündem|son dakika|araştır|internette|googl?e'?da ara|güncel|en son|bugün ne oldu|ne oldu|kim kazandı|maç sonuç|skor|fiyatı ne|ne kadar oldu/i;
+  const RES = /haber|gündem|son dakika|araştır|perplexity|internette|googl?e'?da ara|güncel|en son|bugün ne oldu|ne oldu|kim kazandı|maç sonuç|skor|fiyatı ne|ne kadar oldu/i;
   async function research(q, key) {
     const sys = 'Sen Türkçe konuşan sesli bir asistansın. Google Arama sonuçlarına dayanarak güncel ve doğru cevap ver. Haber isteniyorsa en önemli 3-4 gelişmeyi birer kısa cümleyle say. En fazla 5 cümle, madde işareti, bağlantı ve markdown yok. Emin olmadığını söyle.';
+    const pk = store('pplx_key');
+    if (pk) {
+      try {
+        const r = await fetch('https://api.perplexity.ai/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pk }, body: JSON.stringify({ model: 'sonar', messages: [{ role: 'system', content: sys }, { role: 'user', content: q }] }) });
+        const d = await r.json();
+        if (r.ok && d.choices && d.choices[0]) {
+          const t = String(d.choices[0].message.content || '').replace(/\[\d+\]/g, '').replace(/[*#`_]/g, '').trim(), L = d.search_results || d.citations || [];
+          const src = L.slice(0, 3).map(x => { try { return typeof x === 'string' ? new URL(x).hostname : (x.title || new URL(x.url).hostname); } catch (e) { return ''; } }).filter(Boolean);
+          if (t) return { text: t, src: ['Perplexity'].concat(src).slice(0, 3) };
+        }
+      } catch (e) {}
+    }
     let last = 'araştırma başarısız';
     for (const m of [MODEL, 'gemini-3.5-flash-lite']) {
       const ab = new AbortController(), tm = setTimeout(() => ab.abort(), 20000);
@@ -5435,7 +5447,7 @@ body.sk5on #brain,body.sk5on #hudx,body.sk5on #hudl,body.sk5on #hudb,body.sk5on 
   const Lr = local;
   local = async function (t) {
     const key = (typeof gkey === 'function' && gkey()) || store('key');
-    if (needRes(t) && key && key !== 'x-openai') return { __task: t, __key: key };
+    if (needRes(t) && ((key && key !== 'x-openai') || store('pplx_key'))) return { __task: t, __key: key };
     return Lr(t);
   };
   const sayX = say;
@@ -5542,6 +5554,35 @@ body.sk5on #brain,body.sk5on #hudx,body.sk5on #hudl,body.sk5on #hudb,body.sk5on 
     } catch (e) { dd.remove(); history.pop(); try { SFX.err(); } catch (x) {} add('ai', 'Fotoğrafı inceleyemedim: ' + e.message); state('idle'); }
     finally { window.CODEQ = 0; }
   };
+})();
+</script>
+<script>
+(() => {
+  /* ===== Ayarlar: Jarvis sesi + Perplexity ===== */
+  const host = document.getElementById('brainset'); if (!host) return;
+  const box = document.createElement('div'); box.className = 'key';
+  box.innerHTML = '<label><input id="jvc" type="checkbox"> Jarvis filmi sesi (Tony Stark\'taki gibi, biraz yavaş başlar)</label>' +
+    '<select id="jvs"><option value="Charon">Ses: Charon (derin, sakin)</option><option value="Orus">Ses: Orus (kararlı)</option><option value="Algenib">Ses: Algenib (kalın)</option><option value="Iapetus">Ses: Iapetus (net)</option><option value="Alnilam">Ses: Alnilam (sert)</option><option value="Fenrir">Ses: Fenrir (güçlü)</option></select>' +
+    '<button id="jvt" type="button">Sesi dene</button>' +
+    '<input id="pplx" type="password" placeholder="Perplexity API anahtarı (pplx-...)" autocomplete="off"><button id="pplxs" type="button">Perplexity kaydet</button>';
+  host.appendChild(box);
+  const c = box.querySelector('#jvc'), v = box.querySelector('#jvs'), pp = box.querySelector('#pplx');
+  c.checked = store('jvoice') !== '0'; v.value = store('voice_jarvis') || 'Charon'; pp.value = store('pplx_key') || '';
+  c.onchange = () => store('jvoice', c.checked ? '1' : '0');
+  v.onchange = () => { store('voice_jarvis', v.value); try { ttsCache.clear(); } catch (e) {} };
+  box.querySelector('#jvt').onclick = () => { try { persona = 'jarvis'; say({ reply: 'Günaydın efendim. Tüm sistemler çevrimiçi. Size nasıl yardımcı olabilirim?' }); } catch (e) {} };
+  box.querySelector('#pplxs').onclick = () => { store('pplx_key', pp.value.trim()); add('ai', pp.value.trim() ? 'Perplexity anahtarı kaydedildi.' : 'Perplexity anahtarı silindi.'); };
+  /* ===== Perplexity komutu + PyTorch uzmanı ===== */
+  const L0 = local;
+  local = async function (t) {
+    const q = String(t).trim(), m = q.match(/^(?:jarvis\s+)?perplexity\w*['’]?\w{0,3}\s+(?:(?:da|de)\s+)?(.+?)\s+(?:ara|sor|araştır|aratsana)$/i) || q.match(/^(?:jarvis\s+)?(.+?)\s+perplexity\w*['’]?\w{0,3}\s+(?:da|de)?\s*(?:ara|sor|araştır)$/i);
+    if (m && m[1].trim().length > 1) return { reply: m[1].trim() + ' için Perplexity açılıyor.', url: 'https://www.perplexity.ai/search?q=' + encodeURIComponent(m[1].trim()), trusted: true };
+    return L0(t);
+  };
+  const PY = /pytorch|py\s*torch|paytorç|tensör|sinir ağı|derin öğrenme|model eğit|torch\./i;
+  const PYP = '\nPYTORCH UZMANI MODU: Kullanıcı PyTorch ya da derin öğrenme soruyor. Kavramı kısa ve doğru anlat (sesli okunacak, en fazla 3 cümle). Örnek kod ya da eğitim çalıştırmak isterse: PyTorch tarayıcıda çalışmaz, Google Colab\'da çalışır; kısaca söyle ve url alanına https://colab.new yaz. Kodu uzun uzun reply içine yazma.';
+  let pyOn = false; const T0 = window.TECHX || (e => e); window.TECHX = e => (pyOn ? T0(e) + PYP : T0(e));
+  const aX = ask; ask = async function (text) { pyOn = PY.test(String(text)); return aX.apply(this, arguments); };
 })();
 </script>
 </body>
